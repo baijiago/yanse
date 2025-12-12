@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>色彩×性格 小测试</title>
+    <style>
+      /* 多巴胺：高饱和度、糖果感、轻动效 */
+      :root{
+        --bg: radial-gradient(1200px 600px at 10% -10%, #ffecd1 10%, #ffd6e7 35%, #d7f7ff 65%, #e3ffd6 90%), linear-gradient(180deg,#fff7f1,#fff);
+        --card: rgba(255,255,255,.88);
+        --text:#202631; --muted:#5b677a; --accent:#ff4bd8;
+      }
+      html,body{height:100%;}
+      body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Microsoft YaHei",sans-serif;background:var(--bg);background-attachment:fixed;color:var(--text);} 
+      .wrap{max-width:980px;margin:28px auto;padding:0 16px 64px;}
+      h1{margin:8px 0 8px;font-size:30px;letter-spacing:.5px}
+      .sub{color:var(--muted);margin-bottom:16px}
+      .panel{background:var(--card);backdrop-filter: blur(6px);border:2px solid #ffffff;box-shadow:0 10px 30px rgba(255,102,195,.15);border-radius:20px;padding:16px 14px;}
+      .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:12px 0 6px;}
+      @media (min-width:720px){.grid{grid-template-columns:repeat(8,1fr);} }
+      .chip{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px 10px;border-radius:16px;background:#fff;border:2px solid #fff;cursor:pointer;user-select:none;transition:transform .08s ease-out, box-shadow .15s, border-color .15s;box-shadow:0 4px 0 rgba(0,0,0,.06)}
+      .chip:hover{transform:translateY(-2px);box-shadow:0 10px 16px rgba(0,0,0,.08)}
+      .circle{width:52px;height:52px;border-radius:14px;border:3px solid rgba(255,255,255,.9);box-shadow:inset 0 -6px 10px rgba(0,0,0,.12), 0 2px 0 rgba(0,0,0,.05)}
+      .num{font-weight:700}
+      .chip.selected{border-color:var(--accent);box-shadow:0 8px 20px rgba(255,75,216,.2);}
+      .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+      .btn{appearance:none;border:none;border-radius:999px;background:linear-gradient(90deg,#7bff9b,#6be1ff,#ff6ed6);color:#0f1330;padding:10px 16px;font-weight:800;cursor:pointer}
+      .btn[disabled]{opacity:.45;cursor:not-allowed}
+      .btn.secondary{background:#ffe56b}
+      .count{color:var(--muted)}
+      .result{margin-top:16px;padding:16px 18px;background:#fff;border:2px solid #ffd6f4;border-radius:18px;line-height:1.8;box-shadow:0 6px 18px rgba(255,105,180,.18)}
+      .result h3{margin:8px 0 6px}
+      .tag{display:inline-block;margin-right:8px;margin-bottom:8px;padding:6px 10px;border-radius:999px;background:#ffeef9;border:2px solid #ffc9ef;color:#b21484;font-size:12px;font-weight:700}
+      .pill{display:inline-block;padding:3px 8px;border-radius:999px;background:#ecf9ff;border:1px solid #bfe9ff;color:#115a9d;font-size:12px;margin-right:6px}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>多巴胺色彩 × 性格测试 ✦ 选出两个最心动的颜色</h1>
+      <div class="sub">遵循第一眼直觉；最多保留 2 个，可再次点击取消。</div>
+
+      <div class="panel">
+        <div id="grid" class="grid" aria-label="颜色选项"></div>
+        <div class="bar">
+          <div class="count" id="count">已选 0/2</div>
+          <div style="display:flex;gap:8px">
+            <button id="clear" class="btn secondary" type="button">清空</button>
+            <button id="see" class="btn" type="button" disabled>查看结果</button>
+          </div>
+        </div>
+        <div id="result" class="result" hidden></div>
+      </div>
+      <p class="sub">提示：本测评仅用于娱乐与自我觉察，不作诊断用途。</p>
+    </div>
+
+    <script>
+      // 16色定义：多巴胺色风格，增加强项、风险与建议
+      const COLORS = [
+        { id:1, name:"奶油白", hex:"#FFF4D6", traits:["温和","包容","安全感","治愈"], strong:"稳定、细水长流的耐力与照顾他人的心。擅长维持秩序、让团队安心。", risk:"过于体贴而忽略自我边界；害怕冲突导致意见表达不足。", tip:"练习‘先说我想要’；每周设置一次只为自己充电的小仪式。", roles:"客服/人事/行政支持、亲子与陪伴型工作" },
+        { id:2, name:"柠檬黄", hex:"#FFE84A", traits:["乐观","好奇","童心","被看见"], strong:"点子旺盛、学习快，能把沉闷的话题变得有趣。", risk:"情绪随评价波动；容易虎头蛇尾。", tip:"把创意写成‘48小时微清单’，小步快跑，完成就庆祝。", roles:"新媒体/活动策划/教育陪伴" },
+        { id:3, name:"活力橙", hex:"#FF6B2E", traits:["热情","行动力","社交","分享"], strong:"带动氛围、快速拉群共识，是天生破冰手。", risk:"先上车后补票，可能忽略细节与复盘。", tip:"为每个行动多设一个‘收尾清单’：复盘、记录、感谢。", roles:"运营推广/销售/BD/社区经理" },
+        { id:4, name:"正红", hex:"#FF2A3C", traits:["自信","领导","目标","保护"], strong:"果敢拍板、资源调配力强，能在关键时刻扛旗。", risk:"容易强势；对慢节奏不耐；压力下控制欲上升。", tip:"先问‘结果标准是什么’，把权责写清；留出让步区。", roles:"项目负责人/管理岗位/应急指挥" },
+        { id:5, name:"蜜桃粉", hex:"#FFB6B9", traits:["体贴","浪漫","温柔","舒适"], strong:"共情力与审美感佳，善于营造氛围与人际温度。", risk:"回避尖锐议题；难拒绝，消耗自我。", tip:"把‘拒绝’写成‘我现在需要…’的正向表达。", roles:"客服体验/设计/情绪支持类" },
+        { id:6, name:"杏子橙", hex:"#FFA357", traits:["务实","可靠","勤快","效率"], strong:"执行稳定、抗打断，擅长把任务拆解落地。", risk:"容易自我要求过高；忽视长期学习。", tip:"每周固定一小时‘慢学习’，给效率补底座。", roles:"运营执行/生产排程/PMO" },
+        { id:7, name:"玫红", hex:"#FF43A5", traits:["表达","爱美","戏剧性","执着"], strong:"敢于表达与出圈，能够引发关注与情绪共鸣。", risk:"情绪化、在意眼光；容易在细节上较真。", tip:"建立‘表达前3问’：目的-受众-一句话版本。", roles:"内容创作/品牌/公关" },
+        { id:8, name:"酒红", hex:"#8A0E2B", traits:["深沉","原则","尊严","忠诚"], strong:"价值观稳定，关键处能守住底线与风险。", risk:"不易示弱；沟通显得冷；对变化敏感。", tip:"把‘原则’提前对齐成书面清单；表达时多加‘我在意…’。", roles:"风控/法务/质控/保密岗位" },
+        { id:9, name:"正绿", hex:"#22B455", traits:["平衡","善良","关系","自然"], strong:"能看到多方需要，做润滑与修复，情绪稳定器。", risk:"顾全过多导致内耗；容易犹豫。", tip:"使用‘二选一-先决条件’法，先设边界再协商。", roles:"HRBP/班主任/客户成功" },
+        { id:10, name:"天蓝", hex:"#9ED8FF", traits:["理性","冷静","秩序","温和"], strong:"逻辑清晰、结构化表达好，适合写文档与流程。", risk:"共情显得不足；推进速度偏稳。", tip:"把观点前置；对外给出明确时间线与里程碑。", roles:"数据分析/文档与知识管理/研发协作" },
+        { id:11, name:"青绿", hex:"#27CDBB", traits:["独立","探索","创意","适应"], strong:"快速试错、原型思维强，能把新点子做成样品。", risk:"跳跃与分心；容易厌倦重复。", tip:"采用‘冲刺周’封顶两个目标，把兴奋感用在最值的地方。", roles:"创新项目/增长/产品原型" },
+        { id:12, name:"藏青", hex:"#2446A8", traits:["自律","深思","规划","责任"], strong:"判断稳健、抗噪能力强，系统化搭框架。", risk:"完美主义拖延；对不确定过度焦虑。", tip:"定义‘足够好’标准；用复用模板降低决策成本。", roles:"架构/治理/合规/大型项目规划" },
+        { id:13, name:"紫罗兰", hex:"#7C57D7", traits:["直觉","灵性","想象","艺术"], strong:"能从混沌里看见模式与意义，具审美与叙事力。", risk:"飘与落地性不足；对现实妥协感痛。", tip:"给每个灵感配一个‘下一步可执行动作’。", roles:"品牌/策展/创意方向" },
+        { id:14, name:"深紫", hex:"#5B2BB0", traits:["边界","权威","魄力","野心"], strong:"能定规则与拍板，关键处敢于说不。", risk:"容易距离感强；忽略情绪面。", tip:"把‘为何’解释透明；设置反馈窗口。", roles:"组织管理/规则制定/谈判" },
+        { id:15, name:"宝蓝", hex:"#1143C7", traits:["专注","执行","目标","干练"], strong:"推进力强、抗压，不拖沓，善于打通阻塞。", risk:"沟通偏直；忽略仪式感。", tip:"在每次推进里加入‘感谢与复盘’句式，提高粘性。", roles:"项目推进/交付/现场指挥" },
+        { id:16, name:"湖蓝", hex:"#49A9DA", traits:["友善","协作","谦和","适应"], strong:"善听与整合，能把不同观点揉成共识。", risk:"不愿给出强意见；易受强势影响。", tip:"先写‘我方底线与期望’，带着清单进入协作。", roles:"协同运营/客户成功/跨部门沟通" },
+      ];
+
+      // 一些有代表性的组合洞察（可选）
+      const PAIR_INSIGHTS = new Map([
+        [[3,9].toString(), "热情 × 平衡：能点燃团队又顾全大局。优点：推进+协调并存；风险：对慢热同伴耐心不足；建议：每次群体行动前，先收集三方期望。"],
+        [[4,12].toString(), "领导 × 深思：拍板前有推演。优点：方向清晰、风险评估强；风险：决策周期偏长；建议：设置‘72小时落槌’期限。"],
+        [[7,13].toString(), "表达 × 灵感：容易产出风格化作品。风险：收尾困难；建议：搭档一个6或15来落地。"],
+        [[10,15].toString(), "理性 × 执行：把复杂问题拆解推进。风险：忽略人情温度；建议：每次沟通加一行关心或感谢。"],
+        [[2,5].toString(), "童心 × 治愈：拉近距离与情绪抚慰。风险：抗压偏弱；建议：把任务切到小游戏关卡。"],
+        [[6,16].toString(), "务实 × 协作：稳健的长期主义伙伴。风险：对变更抗拒；建议：用‘先试一周’的小试点。"],
+        [[8,14].toString(), "原则 × 权威：能守住边界与底线。风险：沟通显强硬；建议：给出可商量范围与原因。"],
+        [[1,10].toString(), "治愈 × 理性：温柔而有结构，适合做新人培养与知识库。"],
+        [[11,3].toString(), "探索 × 行动：快速试错并立即验证，适合增长与实验。"],
+      ]);
+
+      const grid = document.getElementById('grid');
+      const count = document.getElementById('count');
+      const result = document.getElementById('result');
+      const btnSee = document.getElementById('see');
+      const btnClear = document.getElementById('clear');
+
+      const selected = new Set();
+
+      function renderGrid(){
+        grid.innerHTML = '';
+        for(const c of COLORS){
+          const div = document.createElement('div');
+          div.className = 'chip';
+          div.dataset.id = c.id;
+          div.innerHTML = `
+            <div class="circle" style="background:${c.hex}"></div>
+            <div class="num">${c.id}. ${c.name}</div>
+          `;
+          if(selected.has(c.id)) div.classList.add('selected');
+          div.addEventListener('click',()=>toggle(c.id,div));
+          grid.appendChild(div);
+        }
+        syncBar();
+      }
+
+      function toggle(id, el){
+        if(selected.has(id)){ selected.delete(id); el.classList.remove('selected'); }
+        else{
+          if(selected.size >= 2){
+            // 替换最早选择的一个
+            const first = selected.values().next().value;
+            selected.delete(first);
+            // 重新标记DOM
+            [...grid.children].forEach(n=>{ if(+n.dataset.id===first) n.classList.remove('selected'); });
+          }
+          selected.add(id);
+          el.classList.add('selected');
+        }
+        syncBar();
+      }
+
+      function syncBar(){
+        count.textContent = `已选 ${selected.size}/2`;
+        btnSee.disabled = selected.size === 0;
+      }
+
+      function showResult(){
+        const ids = [...selected];
+        ids.sort((a,b)=>a-b);
+        const [a,b] = ids;
+        const ca = COLORS.find(x=>x.id===a);
+        const cb = COLORS.find(x=>x.id===b);
+
+        const tags = (c)=> c.traits.map(t=>`<span class="tag">${t}</span>`).join('');
+        const block = (c, label)=>`
+          <h3>${label}：${c.id}. ${c.name} <span class="pill">${c.roles}</span></h3>
+          <div style="margin:6px 0 6px">${tags(c)}</div>
+          <div><b>你的亮点</b>：${c.strong}</div>
+          <div><b>小提醒</b>：${c.risk}</div>
+          <div><b>可以试试</b>：${c.tip}</div>
+        `;
+
+        let combo = '';
+        if(a && b){
+          const key1 = [a,b].toString();
+          const key2 = [b,a].toString();
+          const insight = PAIR_INSIGHTS.get(key1) || PAIR_INSIGHTS.get(key2);
+          combo = `
+            <h3>我们的小观察</h3>
+            <div>${insight || `感觉你更像「${ca.name}」，也带着一些「${cb.name}」的气质。主色像你的做事基调，次色像加成；把两边的亮点各挑一项，合成你的“小超能力”，找机会在真实情境里用一用。给自己一个小提醒：压力大时，可能更偏向主色的习惯，这很正常。可以为次色留个小舞台（比如一次小项目或沟通方式的小改动），让它慢慢发光。如果一时拿不准，从今天开始选一个最容易尝试的动作就好；每周记录一条你用到这个组合的小瞬间。`}</div>            <div style="margin-top:6px">可以这样试试看：选一个今天就能做的小动作，把这对颜色的优势用在一个真实场景里（比如一次沟通/一个小任务）。做完给自己一句肯定，并记录一个小观察，下次再微调就更顺手啦。</div>
+          `;
+        }
+
+        result.innerHTML = `
+          ${a ? block(ca,'主色'): ''}
+          ${b ? block(cb,'次色'): ''}
+          ${combo}
+          <div style="margin-top:10px;color:#5b677a">小声说：颜色没有好坏，只是偏好；它也会随心情和阶段变化。隔一阵（比如 30 天）再来看看，也挺有意思的。</div>
+        `;
+        result.hidden = false;
+        result.scrollIntoView({behavior:'smooth',block:'start'});
+      }
+
+      btnSee.addEventListener('click', showResult);
+      btnClear.addEventListener('click', ()=>{ selected.clear(); renderGrid(); result.hidden=true; });
+      renderGrid();
+    </script>
+  </body>
+</html>
+
+
+
+
+
+
+
